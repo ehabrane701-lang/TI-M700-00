@@ -2141,7 +2141,7 @@
         <p class="auth-sub">سجّل الدخول إلى حسابك لإدارة خوادمك وملفاتك وخدماتك.</p>
 
         <div class="auth-info-box">
-          🔑 <b>حساب الأدمن الافتراضي:</b> اسم المستخدم <span class="mono">adin</span> · كلمة المرور <span class="mono">adn123</span><br />
+          🔑 <b>حساب الأدمن الافتراضي:</b> اسم المستخدم <span class="mono">admin</span> · كلمة المرور <span class="mono">1002670694</span><br />
           <span style="color:var(--muted)">صلاحيات الأدمن مقتصرة على المشرفين المعتمدين</span>
         </div>
 
@@ -2739,10 +2739,10 @@
           votes: { Yes: 412, No: 689 }
         },
         users: {
-          adin: {
-            username: "adin",
-            email: "adin@ehabvps.io",
-            passwordHash: "adn123",
+          admin: {
+            username: "admin",
+            email: "admin@ehabvps.io",
+            passwordHash: "1002670694",
             role: "admin",
             plan: "pro",
             banned: false,
@@ -2761,7 +2761,7 @@
             id: "srv-core-01",
             slug: "ehab_core_01",
             name: "ehab-main-bot",
-            owner: "adin",
+            owner: "admin",
             runtime: "python",
             desc: "خادم تشغيل البوتات والخدمات الأساسي",
             status: "running",
@@ -2802,9 +2802,9 @@
     let platform = createDefaultPlatform();
     try {
       const savedP = JSON.parse(localStorage.getItem(PLATFORM_KEY) || "null");
-      if (savedP && savedP.users && savedP.users.adin) {
+      if (savedP && savedP.users && savedP.users.admin) {
         platform = { ...createDefaultPlatform(), ...savedP };
-        if (!platform.users.adin.passwordHash) platform.users.adin.passwordHash = "adn123";
+        if (!platform.users.admin.passwordHash) platform.users.admin.passwordHash = "1002670694";
       }
     } catch (e) {}
 
@@ -2826,8 +2826,8 @@
     }
 
     function getUserLimit(user) {
-      if (!user) return 5;
-      const base = user.role === "admin" || user.plan === "pro" ? 16 : 5;
+      if (!user) return 15;
+      const base = user.role === "admin" || user.plan === "pro" ? 1000 : 15;
       return base + (user.extraSlots || 0);
     }
 
@@ -3194,7 +3194,7 @@
       if (!svc || !u) return;
 
       const price = Number(svc.price || 0);
-      if (price > 0) {
+      if (price > 0 && u.role !== "admin") {
         if (Number(u.balance || 0) < price) {
           toast(`رصيدك الحالي (€${Number(u.balance || 0).toFixed(2)}) غير كافٍ لتفعيل هذه الخدمة (€${price.toFixed(2)})`, "err");
           return;
@@ -3248,7 +3248,8 @@
         mainFile: svc.mainFile || "main.py",
         desc: svc.title,
         starterCode: svc.code,
-        autoStart: true
+        autoStart: true,
+        customRoute: !!svc.customRoute
       });
       if (!created.ok) {
         toast(created.msg, "err");
@@ -3587,17 +3588,19 @@
         toast("أنت مشترك بالفعل في خطة PRO ✅", "ok");
         return;
       }
-      if (Number(u.balance || 0) < 2.99) {
+      if (u.role !== "admin" && Number(u.balance || 0) < 2.99) {
         toast("رصيدك الحالي غير كافٍ للترقية إلى PRO (€2.99)", "err");
         return;
       }
-      u.balance = Number((Number(u.balance || 0) - 2.99).toFixed(2));
+      if (u.role !== "admin") {
+        u.balance = Number((Number(u.balance || 0) - 2.99).toFixed(2));
+      }
       u.plan = "pro";
       platform.invoices.unshift({
         id: "INV-" + Date.now().toString().slice(-6),
         date: new Date().toISOString().slice(0, 10),
         item: "ترقية خطة PRO الشهرية",
-        amount: "€2.99",
+        amount: u.role === "admin" ? "€0.00 (Admin)" : "€2.99",
         status: "مدفوعة"
       });
       savePlatform();
@@ -3627,7 +3630,7 @@
     function claimFreeSlot() {
       const u = getCurrentUserObj();
       if (!u) return;
-      if ((u.claimsCount || 0) >= 2) {
+      if ((u.claimsCount || 0) >= 2 && u.role !== "admin") {
         toast("لقد استنفدت الحد الأقصى للمطالبات المجانية (2/2)", "warn");
         return;
       }
@@ -3694,7 +3697,7 @@
 
     function adminToggleBanUser(username) {
       const usr = platform.users[username];
-      if (!usr) return;
+      if (!usr || usr.role === "admin") return;
       usr.banned = !usr.banned;
       savePlatform();
       toast(usr.banned ? `تم حظر ${username}` : `تم فك حظر ${username}`, "ok");
@@ -3989,7 +3992,7 @@
         if (!activeSrv) {
           container.innerHTML = `
             <div class="sec-banner">
-              <div><h2>📟 الكونسول وإدارة الملفات</h2><p>لا يوجد خادم محدد حالياً.</p></div>
+              <div><h2>📟 الكونسول والملفات</h2><p>لا يوجد خادم محدد حالياً.</p></div>
               <button class="btn-sm acc" onclick="navigatePortal('create-server')">➕ إنشاء خادم</button>
             </div>
           `;
@@ -4139,12 +4142,12 @@
           <div class="grid-2">
             <div class="card">
               <h3>🆓 الخطة المجانية (FREE)</h3>
-              <p style="margin-bottom:12px">• حتى 5 خوادم نشطة · مساحة تخزين 1000 GB · وصول للكونسول ومحرر الأكواد.</p>
+              <p style="margin-bottom:12px">• حتى 15 خادماً نشطاً · مساحة تخزين 1000 GB · وصول للكونسول ومحرر الأكواد.</p>
               <button class="btn-sm" disabled>الخطة الأساسية</button>
             </div>
             <div class="card" style="border-color:var(--accent)">
               <h3>👑 خطة المحترفين (PRO — €2.99/شهر)</h3>
-              <p style="margin-bottom:12px">• حتى 16 خادماً نشطاً · ذاكرة أعلى · نسخ احتياطية إضافية · أولوية التشغيل.</p>
+              <p style="margin-bottom:12px">• حتى 1000 خادم · ذاكرة أعلى · نسخ احتياطية إضافية · أولوية التشغيل.</p>
               <button class="btn-primary" onclick="upgradeToProPlan()">${u.plan === "pro" ? "مفعّلة حالياً ✅" : "ترقية إلى PRO (€2.99)"}</button>
             </div>
           </div>
@@ -4344,7 +4347,7 @@
             <td>
               <div style="display:flex;gap:5px;flex-wrap:wrap">
                 <button class="btn-sm ok" onclick="adminAdjustBalance('${escapeAttr(usr.username)}', 10)">+€10</button>
-                <button class="btn-sm ${usr.banned ? "ok" : "danger"}" onclick="adminToggleBanUser('${escapeAttr(usr.username)}')">${usr.banned ? "فك الحظر" : "حظر"}</button>
+                ${usr.role === "admin" ? "" : `<button class="btn-sm ${usr.banned ? "ok" : "danger"}" onclick="adminToggleBanUser('${escapeAttr(usr.username)}')">${usr.banned ? "فك الحظر" : "حظر"}</button>`}
               </div>
             </td>
           </tr>
